@@ -1,67 +1,67 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
-import { useAuth } from './context/AuthContext'
-import AppShell from './layouts/AppShell'
-import LoginPage from './pages/LoginPage'
-import DashboardPage from './pages/DashboardPage'
-import BedMatrixPage from './pages/BedMatrixPage'
-import PatientCensusPage from './pages/PatientCensusPage'
-import AdminPage from './pages/AdminPage'
+import { lazy, Suspense } from 'react'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { useAuth } from './context/useAuth'
+import PublicLayout from './layouts/PublicLayout'
+import StaffLayout from './layouts/StaffLayout'
+import ConnectionBanner from './components/ConnectionBanner'
+import NotFoundPage from './pages/NotFoundPage'
 
-function ProtectedRoute({ children, requireSuperAdmin = false }) {
-  const { user, isSuperAdmin } = useAuth()
+const PublicHome = lazy(() => import('./pages/PublicHome'))
+const HospitalDirectory = lazy(() => import('./pages/HospitalDirectory'))
+const HospitalDetail = lazy(() => import('./pages/HospitalDetail'))
+const Login = lazy(() => import('./pages/Login'))
+const HospitalDashboard = lazy(() => import('./pages/admin/Dashboard'))
+const HospitalBeds = lazy(() => import('./pages/admin/Beds'))
+const HospitalAdmissions = lazy(() => import('./pages/admin/Admissions'))
+const SuperOverview = lazy(() => import('./pages/super/Overview'))
+const SuperHospitals = lazy(() => import('./pages/super/Hospitals'))
+
+function ProtectedRoute({ role }) {
+  const { user, isSuperAdmin, isHospitalAdmin } = useAuth()
   if (!user) return <Navigate to="/login" replace />
-  if (requireSuperAdmin && !isSuperAdmin) return <Navigate to="/dashboard" replace />
-  return <AppShell>{children}</AppShell>
+  if (role === 'SUPER_ADMIN' && !isSuperAdmin) return <Navigate to="/403" replace />
+  if (role === 'HOSPITAL_ADMIN' && !isHospitalAdmin) return <Navigate to="/403" replace />
+  return <Outlet />
+}
+
+function PageLoader() {
+  return <div className="app-loader" role="status"><span className="spinner" />Loading…</div>
 }
 
 export default function App() {
-  const { user } = useAuth()
-
   return (
-    <Routes>
-      <Route
-        path="/login"
-        element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />}
-      />
+    <>
+      <ConnectionBanner />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<PublicHome />} />
+            <Route path="/hospitals" element={<HospitalDirectory />} />
+            <Route path="/hospitals/:id" element={<HospitalDetail />} />
+            <Route path="/login" element={<Login />} />
+          </Route>
 
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <DashboardPage />
-          </ProtectedRoute>
-        }
-      />
+          <Route element={<ProtectedRoute role="HOSPITAL_ADMIN" />}>
+            <Route element={<StaffLayout />}>
+              <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="/admin/dashboard" element={<HospitalDashboard />} />
+              <Route path="/admin/beds" element={<HospitalBeds />} />
+              <Route path="/admin/admissions" element={<HospitalAdmissions />} />
+            </Route>
+          </Route>
 
-      <Route
-        path="/beds"
-        element={
-          <ProtectedRoute>
-            <BedMatrixPage />
-          </ProtectedRoute>
-        }
-      />
+          <Route element={<ProtectedRoute role="SUPER_ADMIN" />}>
+            <Route element={<StaffLayout />}>
+              <Route path="/super" element={<Navigate to="/super/overview" replace />} />
+              <Route path="/super/overview" element={<SuperOverview />} />
+              <Route path="/super/hospitals" element={<SuperHospitals />} />
+            </Route>
+          </Route>
 
-      <Route
-        path="/patients"
-        element={
-          <ProtectedRoute>
-            <PatientCensusPage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/admin"
-        element={
-          <ProtectedRoute requireSuperAdmin>
-            <AdminPage />
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Default redirect */}
-      <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
-    </Routes>
+          <Route path="/403" element={<NotFoundPage code="403" />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </>
   )
 }

@@ -7,7 +7,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,6 +31,10 @@ public class SecurityConfig {
                 )
                 .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/public/**")
+                        .permitAll()
+                        .requestMatchers("/api/me")
+                        .authenticated()
                         .requestMatchers("/api/hospitals/**")
                         .hasRole("SUPER_ADMIN")
                         .requestMatchers(
@@ -43,7 +46,10 @@ public class SecurityConfig {
                         .hasAnyRole("SUPER_ADMIN", "HOSPITAL_ADMIN")
                         .anyRequest().authenticated()
                 )
-                .httpBasic(Customizer.withDefaults())
+                .httpBasic(basic -> basic.authenticationEntryPoint(
+                        (request, response, authenticationException) -> {
+                            response.setStatus(401);
+                        }))
                 .csrf(csrf -> csrf.disable());
 
         return http.build();

@@ -34,12 +34,65 @@ public class DataSeeder {
 
             createOrUpdateUser(
                     userRepository, passwordEncoder,
-                    "hospitaladmin", "hospitalAdmin@123", Role.HOSPITAL_ADMIN, defaultHospital);
+                    "hospitaladmin", "hospitalAdmin@123", Role.HOSPITAL_ADMIN,
+                    findHospital(hospitalRepository, "City General Hospital", defaultHospital));
+
+            createHospitalAdmin(
+                    userRepository, passwordEncoder, hospitalRepository,
+                    "apollo_admin", "Apollo General Hospital");
+            createHospitalAdmin(
+                    userRepository, passwordEncoder, hospitalRepository,
+                    "citycare_admin", "City Care Hospital");
+            createHospitalAdmin(
+                    userRepository, passwordEncoder, hospitalRepository,
+                    "greenvalley_admin", "Green Valley Hospital");
+            createHospitalAdmin(
+                    userRepository, passwordEncoder, hospitalRepository,
+                    "sunrise_admin", "Sunrise Medical Center");
+            createHospitalAdmin(
+                    userRepository, passwordEncoder, hospitalRepository,
+                    "metro_admin", "Metro Health Hospital");
 
             createOrUpdateUser(
                     userRepository, passwordEncoder,
                     "publicuser", "publicUser@123", Role.PUBLIC_USER, null);
         };
+    }
+
+    private void createHospitalAdmin(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            HospitalRepository hospitalRepository,
+            String username,
+            String hospitalName) {
+
+        Hospital hospital = hospitalRepository.findAll().stream()
+                .filter(item -> hospitalName.equalsIgnoreCase(item.getName()))
+                .findFirst()
+                .orElse(null);
+
+        if (hospital == null) {
+            return;
+        }
+
+        createOrUpdateUser(
+                userRepository,
+                passwordEncoder,
+                username,
+                "hospitalAdmin@123",
+                Role.HOSPITAL_ADMIN,
+                hospital);
+    }
+
+    private Hospital findHospital(
+            HospitalRepository hospitalRepository,
+            String name,
+            Hospital fallback) {
+
+        return hospitalRepository.findAll().stream()
+                .filter(item -> name.equalsIgnoreCase(item.getName()))
+                .findFirst()
+                .orElse(fallback);
     }
 
     private void createOrUpdateUser(
@@ -56,7 +109,7 @@ public class DataSeeder {
         user.setUsername(username);
         user.setRole(role);
 
-        if (hospital != null && user.getHospital() == null) {
+        if (hospital != null) {
             user.setHospital(hospital);
         }
 
