@@ -28,7 +28,7 @@ export default function AppShell({ children }) {
             </div>
             <div className="navbar-brand-text">
               <span className="navbar-title">
-                HORM&nbsp;
+                Bedwise&nbsp;
                 <span style={{
                   fontSize: '0.625rem',
                   fontWeight: 700,

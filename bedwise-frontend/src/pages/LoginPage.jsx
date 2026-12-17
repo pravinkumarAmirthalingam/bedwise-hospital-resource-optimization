@@ -36,7 +36,7 @@ export default function LoginPage() {
           </div>
           <div>
             <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 700, fontSize: '1.25rem', color: 'var(--text-primary)' }}>
-              HORM
+              Bedwise
             </div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 1 }}>
               Hospital Resource System
@@ -121,7 +121,7 @@ export default function LoginPage() {
                 Authenticating…
               </>
             ) : (
-              'Sign In to HORM'
+              'Sign In to Bedwise'
             )}
           </button>
         </form>
